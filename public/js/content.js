@@ -24,6 +24,8 @@ export const GROUP_SUFFIX = {
   playwright: "Playwright Practice",
   apps: "E2E Test Practice",
   api: "API Testing",
+  modern: "Modern Testing",
+  challenges: "Practice Challenges",
   learn: "Automation Framework",
   tools: "QA Tools",
 };

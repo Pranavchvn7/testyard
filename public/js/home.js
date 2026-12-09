@@ -13,6 +13,8 @@ const PATHS = [
     steps: [["api-docs", "Read the OpenAPI reference"], ["api-console", "Send requests from the built-in console"], ["api-challenges", "Work through the API test checklist"], ["playwright-api-testing", "Automate the same checks in code"], ["frameworks", "Add API tests, schemas and Newman to a framework"], ["cicd-github-actions", "Run API tests on every pull request"]] },
   { id: "flaky", label: "Flaky test hunter", blurb: "Reproduce the classic causes of unstable tests, then fix each one properly.",
     steps: [["flaky-diagnosis", "Learn the root causes and the fixes"], ["flaky-lab", "Beat overlays, animations and detached elements"], ["flaky-network", "Handle races, retries and failing requests"], ["flaky-state-time", "Control time, ordering and shared state"], ["dynamic-autocomplete", "Fix a type-ahead race condition"], ["dynamic-progress", "Poll jobs instead of sleeping"], ["playwright-clock", "Control the clock instead of waiting"]] },
+  { id: "modern", label: "Modern QA (AI era)", blurb: "Review AI-written tests, self-healing, accessibility, visual, device and trace skills.",
+    steps: [["ai-test-review", "Spot the mistakes in an AI-generated test"], ["ai-agent-snapshot", "Read the page the way an agent does"], ["ai-self-healing", "Compare locators and try a healing engine"], ["a11y-lab", "Find and fix accessibility defects"], ["visual-lab", "Make screenshots stable"], ["responsive-lab", "Emulate devices, locale and colour schemes"], ["trace-lab", "Debug failures with the trace viewer"], ["challenges", "Prove it with graded challenges"]] },
   { id: "sdet", label: "SDET and framework builder", blurb: "Design, build, run in CI and report on a framework employers can read.",
     steps: [["frameworks", "Follow the 22-step framework roadmap"], ["locators", "Agree on a locator strategy"], ["cicd-pipeline", "Plan stages, gates and flaky policy"], ["cicd-github-actions", "Shard and publish reports in CI"], ["cicd-docker-reports", "Containerise runs and read traces"], ["cicd-builder", "Generate pipelines for other CI tools"], ["playwright-visual-a11y", "Add non-functional checks"]] },
 ];
@@ -78,6 +80,8 @@ export function home({ pages, groups, done }) {
     tabBtns.forEach((b, i) => b.setAttribute("aria-selected", String(tabs[i] === active)));
     const [file, code, run] = q[active]; codeTitle.textContent = file; codeEl.textContent = code; runEl.textContent = run;
   };
+  const lastId = store.get("last", ""); const lastPage = byId.get(lastId);
+  const resume = lastPage ? h("a", { class: "hm-resume", href: "/practice/" + lastPage.id, "data-testid": "home-continue" }, h("small", { text: "Continue where you left off" }), h("b", { text: lastPage.title }), h("span", { "aria-hidden": "true", text: "→" })) : null;
   const hero = h("section", { class: "hero hm-hero", "data-testid": "home-hero" },
     h("div", { class: "hm-hero-text" },
       h("div", { class: "eyebrow", text: "Free · open source · no sign-up" }),
@@ -149,6 +153,8 @@ export function home({ pages, groups, done }) {
     ["locators", "Locator Lab", "95+ scenarios", "One textbox for CSS, XPath, axes and every Playwright built-in locator, with live match checking."],
     ["flaky-lab", "Flaky test lab", "Reproduce, then fix", "Overlays, animations, races and detached elements that make real suites unstable."],
     ["cicd-builder", "Pipeline builder", "CI/CD in minutes", "Generate GitHub Actions, GitLab CI or Jenkins files for Playwright, Selenium, Cypress and Newman."],
+    ["challenges", "Challenge mode", "New", "Twelve self-judging challenges with hints and a score. Solve them by hand or with automation."],
+    ["ai-self-healing", "Self-healing locators", "AI era", "See which locators survive UI changes and when automatic healing should refuse."],
     ["frameworks", "Framework roadmap", "22 steps", "Starters for Playwright, Selenium, Cypress, API and BDD, plus a maturity checklist."],
   ].filter(([id]) => byId.has(id));
   const featured = h("section", { class: "hm-sec", "data-testid": "home-featured" }, h("h2", { text: "Start with the standouts" }),
@@ -174,5 +180,5 @@ export function home({ pages, groups, done }) {
   const faq = h("section", { class: "hm-sec", "data-testid": "home-faq" }, h("h2", { text: "Frequently asked questions" }),
     FAQ.map(([qn, a]) => h("details", { class: "hm-faq" }, h("summary", { text: qn }), h("p", { class: "muted", text: a }))));
 
-  return h("div", { "data-testid": "page-home" }, hero, finder, how, paths, featured, cats, tips, faq, h("p", { class: "muted", style: { marginTop: "30px" } }, "Source code and issues: ", h("a", { href: "https://github.com/Pranavchvn7/testyard", target: "_blank", rel: "noopener", text: "github.com/Pranavchvn7/testyard" })));
+  return h("div", { "data-testid": "page-home" }, resume, hero, finder, how, paths, featured, cats, tips, faq, h("p", { class: "muted", style: { marginTop: "30px" } }, "Source code and issues: ", h("a", { href: "https://github.com/Pranavchvn7/testyard", target: "_blank", rel: "noopener", text: "github.com/Pranavchvn7/testyard" })));
 }

@@ -6,6 +6,8 @@ export const GROUPS = [
   { id: "playwright", title: "Playwright lab", blurb: "Auto-waiting, network mocking, tracing, fixtures, clocks and every other Playwright topic." },
   { id: "apps", title: "Demo applications", blurb: "Login, notes, shop and booking apps for end-to-end flows." },
   { id: "api", title: "API lab", blurb: "A real sandboxed REST API, live docs and a request console." },
+  { id: "modern", title: "Modern testing labs", blurb: "AI-assisted testing, accessibility, visual regression, responsive devices, traces and components." },
+  { id: "challenges", title: "Challenges & progress", blurb: "Graded challenges with hints, plus your progress, badges, bookmarks and notes." },
   { id: "learn", title: "Frameworks & learning", blurb: "Build a full automation framework step by step." },
   { id: "tools", title: "Tools & diagnostics", blurb: "Selector tester, status codes, headers, console and errors." },
 ];

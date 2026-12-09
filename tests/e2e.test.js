@@ -301,6 +301,177 @@ test("fixtures page: scope simulator and todo app", { skip }, async () => {
   await p.context().close();
 });
 
+test("command palette opens with Ctrl+K and navigates", { skip }, async () => {
+  const p = await open("");
+  await p.keyboard.press("Control+k");
+  await p.getByTestId("palette").waitFor();
+  await p.getByTestId("palette-input").fill("fixtures");
+  assert.match(await p.getByTestId("palette-item").first().textContent(), /Fixtures/);
+  await p.keyboard.press("Enter");
+  await p.waitForURL("**/practice/playwright-fixtures");
+  assert.equal(await p.getByTestId("palette").count(), 0);
+  await p.keyboard.press("Control+k"); await p.getByTestId("palette").waitFor(); await p.keyboard.press("Escape");
+  assert.equal(await p.getByTestId("palette").count(), 0);
+  await p.context().close();
+});
+
+test("bookmarks, notes, practice marks and progress page", { skip }, async () => {
+  const p = await open("inputs");
+  await p.getByTestId("bookmark-btn").click();
+  assert.equal(await p.getByTestId("bookmark-btn").getAttribute("aria-pressed"), "true");
+  await p.getByTestId("notes-panel").locator("summary").click();
+  await p.getByTestId("page-notes").fill("use getByLabel here");
+  await p.getByTestId("notes-status").getByText("Saved").waitFor();
+  await p.getByTestId("mark-done").click();
+  assert.ok(await p.getByTestId("page-next").count() === 1);
+  await p.goto(URL + "/practice/progress");
+  assert.equal(await p.getByTestId("pg-bookmark").count(), 1);
+  assert.match(await p.getByTestId("pg-note").locator("xpath=following-sibling::p").textContent(), /getByLabel/);
+  assert.equal(await p.getByTestId("badge-first-step").getAttribute("data-earned"), "true");
+  assert.equal(await p.getByTestId("badge-note-taker").getAttribute("data-earned"), "true");
+  assert.match(await p.getByTestId("pg-practiced").textContent(), /^1 \//);
+  assert.equal(await p.getByTestId("pg-streak").textContent(), "1");
+  assert.ok(JSON.parse(await p.evaluate(() => localStorage.getItem("ty.done"))).includes("inputs"));
+  await p.context().close();
+});
+
+test("challenge mode: solve, score, hints and keyboard-only", { skip }, async () => {
+  const p = await open("challenges");
+  assert.equal(await p.getByTestId("challenge-result").getAttribute("data-state"), "pending");
+  const want = (await p.getByTestId("chal-prompt").textContent()).replace("Select: ", "");
+  await p.getByTestId("chal-country").selectOption({ label: "Sweden" });
+  await p.getByTestId("chal-confirm").click();
+  if (want !== "Sweden") assert.equal(await p.getByTestId("challenge-result").getAttribute("data-state"), "pending");
+  await p.getByTestId("chal-country").selectOption({ label: want });
+  await p.getByTestId("chal-confirm").click();
+  assert.match(await p.getByTestId("challenge-result").textContent(), /PASS: 10 points/);
+  // second challenge, one hint costs 20%
+  await p.getByTestId("chal-nav-primes").click();
+  await p.getByTestId("chal-hint-btn").click();
+  assert.equal(await p.getByTestId("chal-hint").count(), 1);
+  for (const n of [2, 3, 5, 7]) await p.getByLabel(`Number ${n}`).check();
+  await p.getByTestId("chal-check").click();
+  assert.match(await p.getByTestId("challenge-result").textContent(), /PASS: 8 points/);
+  assert.equal(await p.getByTestId("chal-score").textContent(), "18");
+  // toast race solved by script
+  await p.getByTestId("chal-nav-toast-race").click();
+  await p.getByTestId("chal-start").click();
+  const code = (await p.getByTestId("chal-toast").textContent()).replace("Code: ", "");
+  await p.getByTestId("chal-code-input").fill(code); await p.getByTestId("chal-code-submit").click();
+  assert.match(await p.getByTestId("challenge-result").textContent(), /PASS: 30 points/);
+  // keyboard only: a mouse click must not count, Tab + Enter must
+  await p.getByTestId("chal-nav-keyboard-only").click();
+  await p.getByTestId("chal-activate").click();
+  assert.equal(await p.getByTestId("challenge-result").getAttribute("data-state"), "pending");
+  await p.getByTestId("chal-reset").click();
+  await p.getByTestId("chal-before").focus();
+  for (let i = 0; i < 3; i++) await p.keyboard.press("Tab");
+  await p.keyboard.press("Enter");
+  assert.match(await p.getByTestId("challenge-result").textContent(), /PASS/);
+  // scores persist and show on the progress page
+  await p.goto(URL + "/practice/progress");
+  assert.match(await p.getByTestId("pg-solved").textContent(), /^4 \/ 12/);
+  assert.equal(await p.getByTestId("badge-challenger").getAttribute("data-earned"), "true");
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test("modern labs: self-healing, aria snapshot and test review", { skip }, async () => {
+  const p = await open("ai-self-healing");
+  await p.waitForFunction(() => document.querySelectorAll("[data-testid^=cell-]").length >= 35, null, { timeout: 15000 });
+  const cell = (i, v) => p.getByTestId(`cell-${i}-${v}`).getAttribute("data-result");
+  assert.deepEqual([await cell(0, "v1"), await cell(0, "v2")], ["ok", "bad"]);      // css id
+  assert.deepEqual([await cell(4, "v2"), await cell(4, "v3"), await cell(4, "v4")], ["ok", "bad", "ok"]); // role + name
+  assert.deepEqual([await cell(5, "v3"), await cell(5, "v4")], ["ok", "bad"]);      // test id
+  assert.deepEqual([await cell(6, "v3"), await cell(6, "v5")], ["ok", "bad"]);      // flexible role
+  await p.getByTestId("heal-custom-input").fill("page.getByRole('button', { name: /pay|purchase/i })");
+  await p.getByTestId("heal-add").click();
+  assert.equal(await p.getByTestId("cell-7-v4").getAttribute("data-result"), "ok");
+  await p.getByTestId("heal-variant").selectOption("v2"); await p.getByTestId("heal-run").click();
+  assert.equal(await p.getByTestId("heal-result").getAttribute("data-healed"), "true");
+  await p.getByTestId("heal-variant").selectOption("v5"); await p.getByTestId("heal-run").click();
+  assert.equal(await p.getByTestId("heal-result").getAttribute("data-healed"), "false");
+
+  await p.goto(URL + "/practice/ai-agent-snapshot");
+  assert.match(await p.getByTestId("agent-snapshot").textContent(), /- button "Sign in"/);
+  assert.equal(await p.getByTestId("ag-pass").count(), 1);
+  await p.getByTestId("ag-break").check();
+  assert.doesNotMatch(await p.getByTestId("agent-snapshot").textContent(), /textbox "Email"/);
+  assert.equal(await p.getByTestId("ag-fail").count(), 1);
+  await p.getByTestId("ag-break").uncheck();
+  assert.equal(await p.getByTestId("ag-pass").count(), 1);
+
+  await p.goto(URL + "/practice/ai-test-review");
+  for (const n of [5, 6, 8, 9]) await p.getByTestId("line-" + n).click();
+  await p.getByTestId("line-1").click();
+  await p.getByTestId("rv-check").click();
+  assert.match(await p.getByTestId("rv-score").textContent(), /Found 4 of 10 issues · 1 false alarm/);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test("modern labs: accessibility, visual, responsive, trace and components", { skip }, async () => {
+  const p = await open("a11y-lab");
+  await p.getByTestId("a11y-inspect").click();
+  const bad = await p.getByTestId("a11y-name").allTextContents();
+  assert.ok(bad.filter((t) => t === "(no accessible name)").length >= 2, "broken form should expose unnamed controls");
+  await p.getByTestId("a11y-fixed").check(); await p.getByTestId("a11y-inspect").click();
+  assert.equal((await p.getByTestId("a11y-name").allTextContents()).filter((t) => t === "(no accessible name)").length, 0);
+  assert.equal(await p.getByRole("button", { name: "Search" }).count(), 1);
+  await p.getByTestId("a11y-tab-keyboard-and-focus").click();
+  await p.getByTestId("kb-open").focus(); await p.keyboard.press("Enter");
+  await p.getByRole("dialog").waitFor(); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.testid), "kb-close");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.getByRole("dialog").count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.testid), "kb-open");
+  await p.getByTestId("a11y-tab-contrast-and-content").click();
+  await p.getByTestId("cc-fg").fill("#ffffff"); await p.getByTestId("cc-bg").fill("#ffffff");
+  assert.match(await p.getByTestId("cc-result").textContent(), /Ratio 1\.00:1 · normal text fails/);
+
+  await p.goto(URL + "/practice/visual-lab");
+  const style0 = await p.getByTestId("vr-card").getAttribute("style");
+  await p.getByTestId("vr-variant").selectOption("B");
+  assert.notEqual(await p.getByTestId("vr-card").getAttribute("style"), style0);
+  await p.getByTestId("vr-opt-clock").check(); await p.getByTestId("vr-opt-freeze").check();
+  assert.equal(await p.getByTestId("vr-clock").textContent(), "12:00:00 PM");
+
+  await p.goto(URL + "/practice/responsive-lab");
+  assert.equal(await p.getByTestId("rl-breakpoint").textContent(), "desktop");
+  await p.setViewportSize({ width: 500, height: 800 });
+  await p.waitForFunction(() => document.querySelector("[data-testid=rl-breakpoint]").textContent === "mobile");
+  assert.equal(await p.getByTestId("rl-width").textContent(), "500");
+  await p.getByTestId("rl-device").selectOption("phone");
+  assert.equal(await p.getByTestId("rl-preview").getAttribute("srcdoc") !== null, true);
+  assert.equal(await p.frameLocator("[data-testid=rl-preview]").getByRole("button", { name: "Menu" }).isVisible(), true);
+
+  await p.goto(URL + "/practice/trace-lab");
+  await p.getByTestId("tr-mode").selectOption("api500");
+  await p.getByTestId("tr-load").click(); await p.getByTestId("tr-status").getByText("Catalogue loaded").waitFor();
+  await p.getByTestId("tr-coupon").click();
+  await p.getByTestId("tr-status").getByText("Coupon service error").waitFor();
+  await p.getByTestId("tr-mode").selectOption("none"); await p.getByTestId("tr-coupon").click();
+  await p.getByTestId("tr-order").click();
+  assert.equal(await p.getByTestId("tr-status").textContent(), "Order placed");
+
+  await p.goto(URL + "/practice/component-lab");
+  await p.getByTestId("cp-star-1").focus(); await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight");
+  assert.equal(await p.getByTestId("cp-star-3").getAttribute("aria-checked"), "true");
+  await p.getByTestId("cp-tag-max").fill("2");
+  for (const t of ["a", "b", "c"]) { await p.getByTestId("cp-tag-input").fill(t); await p.getByTestId("cp-tag-input").press("Enter"); }
+  assert.equal(await p.getByTestId("cp-tag").count(), 2);
+  assert.match(await p.getByTestId("cp-tag-msg").textContent(), /Limit reached: 2/);
+  await p.getByTestId("cp-tag-input").fill(""); await p.getByTestId("cp-tag-input").press("Backspace");
+  assert.equal(await p.getByTestId("cp-tag").count(), 1);
+  await p.getByTestId("cp-step-max").fill("2"); await p.getByTestId("cp-inc").click();
+  assert.equal(await p.getByTestId("cp-qty").inputValue(), "2");
+  assert.equal(await p.getByTestId("cp-inc").isDisabled(), true);
+  await p.getByTestId("cp-acc-btn-1").click();
+  assert.equal(await p.getByTestId("cp-acc-btn-1").getAttribute("aria-expanded"), "true");
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
 test("API console sends a request", { skip }, async () => {
   const p = await open("api-console");
   await tid(p, "c-url").fill("/api/status/418");

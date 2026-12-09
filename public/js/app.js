@@ -2,6 +2,8 @@ import { $, $$, h, store, toast, api } from "./ui.js";
 import { HOME_TITLE, homeDescription, pageTitle, pageDescription } from "./content.js";
 import { GROUPS, pages } from "./registry.js";
 import { home as renderHome } from "./home.js";
+import { initPalette } from "./cmdk.js";
+import { bookmarks, notes, activity } from "./progress.js";
 import "./pages/elements.js";
 import "./pages/elements2.js";
 import "./pages/tables.js";
@@ -16,6 +18,11 @@ import "./pages/flaky-lab.js";
 import "./pages/dynamic-lab.js";
 import "./pages/playwright.js";
 import "./pages/cicd.js";
+import "./pages/challenges.js";
+import "./pages/progress-page.js";
+import "./pages/modern-ai.js";
+import "./pages/modern-quality.js";
+import "./pages/modern-devices.js";
 
 const main = $("#main");
 const nav = $("#nav");
@@ -60,20 +67,41 @@ $("#reset-progress").addEventListener("click", () => { done = new Set(); saveDon
 // ---------- pages ----------
 function frame(def) {
   const g = GROUPS.find((x) => x.id === def.group);
+  const siblings = visible().filter((p) => p.group === def.group);
+  const at = siblings.findIndex((p) => p.id === def.id);
+  const prevP = siblings[at - 1], nextP = siblings[at + 1];
   const mark = h("button", { class: "btn" + (done.has(def.id) ? "" : " primary"), type: "button", "data-testid": "mark-done" }, done.has(def.id) ? "✓ Practiced — undo" : "Mark as practiced");
   mark.addEventListener("click", () => {
-    done.has(def.id) ? done.delete(def.id) : done.add(def.id);
+    done.has(def.id) ? done.delete(def.id) : (done.add(def.id), activity.record());
     saveDone();
     mark.textContent = done.has(def.id) ? "✓ Practiced — undo" : "Mark as practiced";
     mark.classList.toggle("primary", !done.has(def.id));
     buildNav($("#nav-search").value);
   });
+  const star = h("button", { class: "icon-btn star", type: "button", "data-testid": "bookmark-btn", "aria-pressed": String(bookmarks.has(def.id)), "aria-label": "Bookmark this page", title: "Bookmark this page" }, bookmarks.has(def.id) ? "★" : "☆");
+  star.addEventListener("click", () => {
+    const on = bookmarks.toggle(def.id);
+    star.setAttribute("aria-pressed", String(on)); star.textContent = on ? "★" : "☆";
+    toast(on ? "Bookmarked" : "Bookmark removed", "ok", 1400);
+  });
+  const note = h("textarea", { rows: 4, "data-testid": "page-notes", "aria-label": "My notes for this page", placeholder: "Write selectors, gotchas or ideas for this page. Saved in this browser only." });
+  note.value = notes.get(def.id);
+  const saved = h("span", { class: "muted", "data-testid": "notes-status", role: "status", "aria-live": "polite", text: note.value ? "Saved" : "" });
+  let t; note.addEventListener("input", () => { saved.textContent = "Saving…"; clearTimeout(t); t = setTimeout(() => { notes.set(def.id, note.value); saved.textContent = note.value.trim() ? "Saved" : "Cleared"; }, 400); });
   const body = h("div", { "data-testid": "page-body" });
   const wrap = h("article", { "data-testid": "page-" + def.id },
-    h("header", { class: "page-head" }, h("div", { class: "eyebrow", text: g?.title || "" }), h("h1", { text: def.title, "data-testid": "page-title" }), h("p", { text: def.blurb })),
-    def.tasks?.length ? h("details", { class: "tasks", "data-testid": "tasks", open: true }, h("summary", { text: `Practice tasks (${def.tasks.length})` }), h("ul", {}, def.tasks.map((t) => h("li", { text: t })))) : null,
+    h("header", { class: "page-head" },
+      h("div", { class: "page-head-top" }, h("div", { class: "eyebrow", text: g?.title || "" }), star),
+      h("h1", { text: def.title, "data-testid": "page-title" }), h("p", { text: def.blurb }),
+      h("div", { class: "meta-row" }, h("span", { class: "meta-chip", text: `${def.tasks?.length || 0} practice tasks` }), done.has(def.id) ? h("span", { class: "meta-chip ok", text: "Practiced" }) : null)),
+    def.tasks?.length ? h("details", { class: "tasks", "data-testid": "tasks", open: true }, h("summary", { text: `Practice tasks (${def.tasks.length})` }), h("ul", {}, def.tasks.map((t2) => h("li", { text: t2 })))) : null,
     body,
-    def.hidden ? null : h("div", { class: "page-foot" }, mark));
+    def.hidden ? null : h("div", { class: "page-foot" },
+      h("details", { class: "notes", "data-testid": "notes-panel" }, h("summary", { text: "My notes" }), note, saved),
+      h("div", { class: "foot-actions" }, mark),
+      h("nav", { class: "pager", "aria-label": "More in this area" },
+        prevP ? h("a", { href: "/practice/" + prevP.id, "data-testid": "page-prev" }, h("small", { text: "Previous" }), prevP.title) : h("span"),
+        nextP ? h("a", { href: "/practice/" + nextP.id, class: "next", "data-testid": "page-next" }, h("small", { text: "Next" }), nextP.title) : h("span"))));
   return { wrap, body };
 }
 
@@ -109,6 +137,7 @@ function route() {
     const g = GROUPS.find((x) => x.id === def.group);
     $("#crumbs").textContent = `${g?.title || ""}  /  ${def.title}`;
     setMeta(pageTitle(def), pageDescription(def), "/practice/" + def.id);
+    if (!def.hidden) store.set("last", def.id);
     const { wrap, body } = frame(def);
     main.append(wrap);
     try { cleanup = def.render(body); }
@@ -139,6 +168,16 @@ async function ping() {
   el.textContent = r.ok ? "API online" : "API offline";
   el.title = r.ok ? "Sandbox API is reachable" : "API not reachable — run `npm start` or set TESTYARD_API_BASE in index.html";
 }
+initPalette({
+  getPages: visible, groups: GROUPS, bookmarks: bookmarks.list,
+  go: (to) => { if (to !== location.pathname) history.pushState({}, "", to); route(); },
+  actions: () => [
+    { id: "home", label: "Go to Home", run: () => { history.pushState({}, "", "/"); route(); } },
+    { id: "theme", label: "Toggle dark mode", run: () => $("#theme-btn").click() },
+    { id: "progress", label: "Open my progress", run: () => { history.pushState({}, "", "/practice/progress"); route(); } },
+    { id: "challenges", label: "Open challenges", run: () => { history.pushState({}, "", "/practice/challenges"); route(); } },
+  ],
+});
 ping();
 buildNav();
 route();

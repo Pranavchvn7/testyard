@@ -5,11 +5,11 @@
 # TestYard
 
 **A free, open-source playground for Playwright, Selenium, Cypress and API testers.**
-70 practice pages · a real sandboxed REST API · a 97-scenario Locator Lab · flaky and dynamic labs · framework and CI/CD guides.
+80 practice pages · a real sandboxed REST API · a 97-scenario Locator Lab · challenge mode · AI-era, accessibility and visual labs · framework and CI/CD guides.
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-4338ca?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-0-0f766e?style=flat-square)
-![Practice pages](https://img.shields.io/badge/practice%20pages-70-4338ca?style=flat-square)
+![Practice pages](https://img.shields.io/badge/practice%20pages-80-4338ca?style=flat-square)
 ![API routes](https://img.shields.io/badge/API%20routes-45-0e7490?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)
 
@@ -84,9 +84,18 @@ test("log in on the practice site", async ({ page }) => {
 | **Dynamic and timing** | 15 | Async controls, hidden vs late-rendered elements, flaky API and stale elements, slow images, unstable UI, a **flaky test lab** with a diagnosis guide, lazy loading, polling and progress bars, type-ahead races, lazy tabs, changing states, network waits |
 | **Locators and DOM** | 5 | Dynamic ids, challenging DOM, 2,500-cell table and 40-level tree, the **Locator Lab**, and a searchable **locator cheat sheet** |
 | **Playwright lab** | 13 | Actionability, web-first assertions, **fixtures (test scope, worker scope, page objects)**, network mocking, API testing, auth and storageState, multi-context, frames and shadow DOM, dialogs/downloads/uploads, keyboard and mouse, clock control, emulation, visual and accessibility testing |
+| **Modern testing labs** | 8 | **Self-healing locators** (survival matrix and a toy healing engine), **accessibility snapshots** for agents, **reviewing AI-generated tests**, an **accessibility lab** (broken vs fixed, axe, keyboard), **visual regression**, **responsive and device emulation**, **trace viewer practice**, **component testing targets** |
+| **Challenges and progress** | 2 | **Challenge mode** (12 self-judging challenges with hints and scoring) and **My progress** (rings, streaks, badges, bookmarks, notes) |
 | **Demo apps** | 5 | Login/register/forgot/OTP, Notes (CRUD), e-commerce shop (cart to order), 4-step flight booking, calculators |
 | **API lab** | 3 | Live OpenAPI reference, Postman-style request console, API test challenge checklist |
 | **Learning and tools** | 9 | 22-step framework roadmap with starters (Playwright TS/JS, Selenium Python/Java, Cypress, API, BDD, k6, axe, visual), CI/CD guides (GitHub Actions, Jenkins, GitLab, Azure, CircleCI, Bitbucket, Docker and reports), a **pipeline builder** that generates YAML, tool cheatsheet, HTTP/browser diagnostics |
+
+## Built for practising, not just reading
+
+- **Command palette:** press `Ctrl K` (or `Cmd K`) to jump to any page or action.
+- **Challenge mode:** twelve challenges that judge themselves. Hints cost 20% of the points and the Playwright solution leaves 40%. Solve them by hand or with your own script.
+- **Progress, badges and streaks:** mark pages as practiced, keep a daily streak, earn 13 badges, and export your data as JSON.
+- **Bookmarks and notes:** star any page and keep private notes per page. Everything stays in your browser.
 
 ## Learning paths
 
@@ -95,6 +104,7 @@ The Home page tracks your progress on each path (stored in your browser). Pick t
 | Path | Who it is for | Route |
 |---|---|---|
 | **Manual tester starting automation** | First automation steps | Inputs, choices, dropdowns, static table, dynamic loading, Locator Lab, auth demo app |
+| **Modern QA (AI era)** | Staying relevant | AI test review, aria snapshots, self-healing, accessibility, visual, devices, traces, challenges |
 | **Playwright engineer** | Modern Playwright skills | Locator Lab, cheat sheet, actionability, assertions, network, auth/storageState and more |
 | **Selenium engineer** | Waits and tricky elements | Inputs, dropdowns, frames, shadow DOM, dynamic controls, flaky page, framework guide, CI |
 | **API tester** | From first GET to contracts | API docs, console, challenge checklist, Playwright API testing, framework, CI |
