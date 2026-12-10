@@ -155,6 +155,33 @@ test("shadow DOM, iframe and dialogs", { skip }, async () => {
   await p.context().close();
 });
 
+test("browser state: reload preserves practice values but a fresh context does not", { skip }, async () => {
+  const original = await open("browser-state");
+  let fresh;
+  try {
+    const key = "practice-marker", value = "fictional-test-value";
+    await tid(original, "kv-key").fill(key);
+    await tid(original, "kv-value").fill(value);
+    await tid(original, "set-cookie").click();
+    await tid(original, "set-ls").click();
+    assert.match(await tid(original, "cookie-out").textContent(), /practice-marker=fictional-test-value/);
+    assert.match(await tid(original, "ls-out").textContent(), /fictional-test-value/);
+    await original.reload();
+    assert.match(await tid(original, "cookie-out").textContent(), /practice-marker=fictional-test-value/);
+    assert.match(await tid(original, "ls-out").textContent(), /fictional-test-value/);
+    fresh = await open("browser-state");
+    assert.doesNotMatch(await tid(fresh, "cookie-out").textContent(), /practice-marker/);
+    assert.doesNotMatch(await tid(fresh, "ls-out").textContent(), /practice-marker/);
+    const link = tid(fresh, "fresh-browser-example");
+    assert.equal(await link.getAttribute("href"), "https://cloudbrowser.tv/browser-sandbox");
+    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+    assert.equal(await link.isVisible(), true);
+  } finally {
+    await fresh?.context().close();
+    await original.context().close();
+  }
+});
+
 test("old selector tester URL redirects to the Locator Lab sandbox", { skip }, async () => {
   const res = await fetch(URL + "/practice/selector-tester", { redirect: "manual" });
   assert.equal(res.status, 301);
